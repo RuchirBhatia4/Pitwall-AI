@@ -486,7 +486,7 @@ def main(only: int | None = None) -> None:
     if only:
         targets = [r for r in targets if r <= only]
 
-    export_replays(rounds)
+    export_replays([r for r in rounds if not only or r <= only])  # a round's build never writes a later round's files
 
     history: dict[int, dict] = {}
     residuals: list[float] = []

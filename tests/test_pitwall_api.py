@@ -21,6 +21,14 @@ def after_mexico(monkeypatch):
     monkeypatch.setattr(api, "_now", lambda: pd.Timestamp("2026-11-02 12:00"))
 
 
+@pytest.fixture
+def built_to_r19(monkeypatch, tmp_path):
+    """Only rounds 1-19 built, as on the day after R19, whichever rounds data/season holds now."""
+    for f in [*api.DATA.glob("r[01][0-9].json"), api.DATA / "season.json"]:
+        (tmp_path / f.name).symlink_to(f)
+    monkeypatch.setattr(api, "DATA", tmp_path)
+
+
 def test_season_lists_rounds_and_backtest():
     j = client.get("/api/season").json()
     assert len(j["rounds"]) >= 16
@@ -76,7 +84,7 @@ def test_chat_engine_mode_answers_from_tools(monkeypatch, after_mexico):
     assert "Verstappen" in j["reply"]
 
 
-def test_chat_never_fails_on_a_round_that_is_not_built(monkeypatch, after_mexico):
+def test_chat_never_fails_on_a_round_that_is_not_built(monkeypatch, after_mexico, built_to_r19):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
     monkeypatch.delenv("PITWALL_USE_LLM", raising=False)
@@ -109,7 +117,7 @@ def test_chat_says_when_no_race_is_on(monkeypatch, after_mexico):
     assert j["reply"].startswith("No race is on air right now") and "pre-race plan" in j["reply"]
 
 
-def test_session_question_between_weekends_gives_the_latest_qualifying(monkeypatch, tmp_path, after_mexico):
+def test_session_question_between_weekends_gives_the_latest_qualifying(monkeypatch, after_mexico, built_to_r19):
     # Between weekends the next round has no rNN.json, so no live feed, until its first practice.
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
@@ -117,9 +125,6 @@ def test_session_question_between_weekends_gives_the_latest_qualifying(monkeypat
     from src.pitwall import chat
 
     season = {**api._season(), "live_round": None, "next_round": 20}
-    for f in api.DATA.glob("r[01][0-9].json"):  # rounds 1-19
-        (tmp_path / f.name).symlink_to(f)
-    monkeypatch.setattr(api, "DATA", tmp_path)
     monkeypatch.setattr(chat, "_season", lambda: season)
     ask = lambda q: client.post("/api/chat", json={"messages": [{"role": "user", "content": q}]}).json()["reply"]
     reply = ask("Who was fastest in qualifying?")

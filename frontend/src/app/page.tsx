@@ -19,8 +19,11 @@ function useNow(ms = 1000) {
 
 function RaceDayHero({ season }: { season: Season }) {
   const now = useNow();
-  const rnd = season.rounds.find((r) => r.round === (season.live_round ?? season.next_round));
+  // After the last race there is no next one: the season's final (latest built) race instead.
+  const upcoming = season.rounds.find((r) => r.round === (season.live_round ?? season.next_round));
+  const rnd = upcoming ?? [...season.rounds].reverse().find((r) => r.available);
   if (!rnd) return null;
+  const over = !upcoming;
   const start = new Date(rnd.race_start_utc.replace(" ", "T") + "Z").getTime();
   const secsTo = (start - now) / 1000;
   const live = season.live_round === rnd.round;
@@ -35,6 +38,10 @@ function RaceDayHero({ season }: { season: Season }) {
             {live ? (
               <span className="flex items-center gap-1.5 rounded-full bg-alert/15 px-2.5 py-1 text-alert font-semibold">
                 <span className="live-dot h-2 w-2 rounded-full bg-alert" /> LIVE NOW
+              </span>
+            ) : over ? (
+              <span className="flex items-center gap-1.5 rounded-full bg-surface-3 px-2.5 py-1 text-text-2">
+                <Trophy size={14} /> Season complete · Round {rnd.round}
               </span>
             ) : (
               <span className="flex items-center gap-1.5 rounded-full bg-surface-3 px-2.5 py-1 text-text-2">
@@ -53,15 +60,23 @@ function RaceDayHero({ season }: { season: Season }) {
               <Radio size={16} /> Open live pit wall
             </Link>
             <Link href={`/race/${latest?.round ?? rnd.round}`} className="inline-flex items-center gap-2 rounded-lg border border-line-strong px-4 py-2.5 hover:bg-surface-2">
-              {latest ? `Latest race: ${latest.event}` : "Pre-race strategy predictions"} <ArrowRight size={16} />
+              {latest ? `Latest race: ${latest.event}` : over ? "Strategy and result" : "Pre-race strategy predictions"} <ArrowRight size={16} />
             </Link>
           </div>
         </div>
-        <div className="lg:text-right">
-          <div className="label">{secsTo > 0 ? "Lights out in" : "Race status"}</div>
-          <div className="mt-1 font-mono text-4xl sm:text-5xl tabular font-semibold">{secsTo > 0 ? countdown(secsTo) : live ? "Racing" : "Finished"}</div>
-          <div className="mt-1 text-sm text-text-3">{new Date(start).toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit", timeZoneName: "short" })}</div>
-        </div>
+        {over ? (
+          <div className="lg:text-right">
+            <div className="label">Winner</div>
+            <div className="mt-1 font-mono text-4xl sm:text-5xl tabular font-semibold">{rnd.winner?.driver ?? "—"}</div>
+            <div className="mt-1 text-sm text-text-3">{rnd.winner ? `${rnd.winner.name} · ${rnd.winner.team}` : "Result not in yet"}</div>
+          </div>
+        ) : (
+          <div className="lg:text-right">
+            <div className="label">{secsTo > 0 ? "Lights out in" : "Race status"}</div>
+            <div className="mt-1 font-mono text-4xl sm:text-5xl tabular font-semibold">{secsTo > 0 ? countdown(secsTo) : live ? "Racing" : "Finished"}</div>
+            <div className="mt-1 text-sm text-text-3">{new Date(start).toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit", timeZoneName: "short" })}</div>
+          </div>
+        )}
       </div>
     </div>
   );

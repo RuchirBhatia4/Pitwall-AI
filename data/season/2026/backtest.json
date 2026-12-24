@@ -1,57 +1,57 @@
 {
  "scope": "dry 2026 races from round 4 onward, classified finishers on dry tyres, walk-forward (no future data)",
- "driver_races": 240,
- "stops_accuracy": 0.5166666666666667,
- "compound_set_accuracy": 0.3541666666666667,
- "start_compound_accuracy": 0.24166666666666667,
- "first_stop_mae": 6.91703056768559,
- "window_coverage": 0.5589519650655022,
- "conformal_coverage": 0.868995633187773,
+ "driver_races": 278,
+ "stops_accuracy": 0.460431654676259,
+ "compound_set_accuracy": 0.42805755395683454,
+ "start_compound_accuracy": 0.22661870503597123,
+ "first_stop_mae": 7.310861423220974,
+ "window_coverage": 0.5056179775280899,
+ "conformal_coverage": 0.8689138576779026,
  "conformal_target": 0.8,
  "baseline": {
   "description": "most common strategy of earlier dry 2026 races, median first-stop fraction",
-  "stops_accuracy": 0.4708333333333333,
-  "compound_set_accuracy": 0.2916666666666667,
-  "start_compound_accuracy": 0.55,
-  "first_stop_mae": 8.572052401746724
+  "stops_accuracy": 0.420863309352518,
+  "compound_set_accuracy": 0.32014388489208634,
+  "start_compound_accuracy": 0.5467625899280576,
+  "first_stop_mae": 8.318352059925093
  },
  "racesim": {
   "description": "full-field race simulation (traffic, overtaking, SC/VSC); each driver's plan chosen by expected finishing position",
-  "driver_races": 240,
-  "stops_accuracy": 0.55,
-  "compound_set_accuracy": 0.3375,
-  "start_compound_accuracy": 0.5333333333333333,
-  "first_stop_mae": 7.06113537117904,
-  "uses_hard": 0.5583333333333333,
+  "driver_races": 278,
+  "stops_accuracy": 0.4892086330935252,
+  "compound_set_accuracy": 0.4064748201438849,
+  "start_compound_accuracy": 0.5287769784172662,
+  "first_stop_mae": 7.569288389513108,
+  "uses_hard": 0.5683453237410072,
   "physics_on_same_rows": {
-   "stops_accuracy": 0.5166666666666667,
-   "compound_set_accuracy": 0.3541666666666667,
-   "start_compound_accuracy": 0.24166666666666667,
-   "first_stop_mae": 6.91703056768559,
-   "uses_hard": 0.7041666666666667
+   "stops_accuracy": 0.460431654676259,
+   "compound_set_accuracy": 0.42805755395683454,
+   "start_compound_accuracy": 0.22661870503597123,
+   "first_stop_mae": 7.310861423220974,
+   "uses_hard": 0.6870503597122302
   },
-  "actual_uses_hard": 0.6041666666666666,
-  "finishing_order_rho": 0.8273530464817505,
-  "grid_order_rho": 0.7726872327878518
+  "actual_uses_hard": 0.5935251798561151,
+  "finishing_order_rho": 0.8407102314610054,
+  "grid_order_rho": 0.7926583462332301
  },
  "hybrid": {
   "description": "physics optimiser + walk-forward behaviour classifier (logistic regression on physics features)",
-  "driver_races": 240,
-  "stops_accuracy": 0.4375,
-  "compound_set_accuracy": 0.3875,
-  "start_compound_accuracy": 0.5125,
-  "first_stop_mae": 8.572052401746724,
+  "driver_races": 278,
+  "stops_accuracy": 0.3920863309352518,
+  "compound_set_accuracy": 0.4568345323741007,
+  "start_compound_accuracy": 0.5143884892086331,
+  "first_stop_mae": 8.46816479400749,
   "physics_on_same_rows": {
-   "stops_accuracy": 0.5166666666666667,
-   "compound_set_accuracy": 0.3541666666666667,
-   "start_compound_accuracy": 0.24166666666666667,
-   "first_stop_mae": 6.91703056768559
+   "stops_accuracy": 0.460431654676259,
+   "compound_set_accuracy": 0.42805755395683454,
+   "start_compound_accuracy": 0.22661870503597123,
+   "first_stop_mae": 7.310861423220974
   },
   "baseline_on_same_rows": {
-   "stops_accuracy": 0.4708333333333333,
-   "compound_set_accuracy": 0.2916666666666667,
-   "start_compound_accuracy": 0.55,
-   "first_stop_mae": 8.572052401746724
+   "stops_accuracy": 0.420863309352518,
+   "compound_set_accuracy": 0.32014388489208634,
+   "start_compound_accuracy": 0.5467625899280576,
+   "first_stop_mae": 8.318352059925093
   }
  }
 }

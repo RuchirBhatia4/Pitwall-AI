@@ -490,13 +490,14 @@ function ManualForm({ race, onResult }: { race: RaceFile; onResult: (a: Analysis
 
 export default function LivePage() {
   const { data: season } = useApi<Season>("/api/season");
-  const defaultRound = season?.live_round ?? season?.next_round ?? null;
+  // The live or next round once it is built (after first practice), else the latest built round: the
+  // round picker only lists built rounds, and its race file feeds manual input and the headline.
+  const builtRounds = useMemo(() => season?.rounds.filter((r) => r.available) ?? [], [season]);
+  const current = season?.live_round ?? season?.next_round ?? null;
+  const defaultRound = builtRounds.some((r) => r.round === current) ? current : (builtRounds.at(-1)?.round ?? null);
   const [round, setRound] = useState<number | null>(null);
   const rnd = round ?? defaultRound;
-  // The race file (manual input, headline) of this round once it is built, else of the latest built round.
-  const builtRounds = useMemo(() => season?.rounds.filter((r) => r.available) ?? [], [season]);
-  const raceRound = builtRounds.some((r) => r.round === rnd) ? rnd : (builtRounds.at(-1)?.round ?? null);
-  const { data: race } = useApi<RaceFile>(raceRound ? `/api/races/${raceRound}` : null);
+  const { data: race } = useApi<RaceFile>(rnd ? `/api/races/${rnd}` : null);
   const [sourceChoice, setSource] = useState<SourceKind | null>(null);
   // During a race weekend's race window default to the live feed, otherwise to a replay.
   const source: SourceKind = sourceChoice ?? (season?.live_round ? "signalr" : "replay");

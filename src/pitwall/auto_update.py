@@ -11,7 +11,8 @@ OpenF1 to publish it and the build has not taken it in yet
 (data/season/2026/updates.json). Practice and qualifying rebuild the weekend's
 pre-race page, the race adds its results, and one more rebuild a few hours
 before the start picks up grid penalties. Nothing is published while a session is
-on (see on_air). `build` rebuilds only that round,
+on (see on_air). A finished race that was never built stays due, ahead of later
+rounds, however old it gets (see missed). `build` rebuilds only that round,
 reading earlier rounds from their saved files, then checks the result before
 anything is published:
   * the session's data was there (OpenF1 can publish a session late; then the
@@ -42,7 +43,8 @@ READY_DEFAULT = timedelta(hours=1, minutes=45)
 # the start, but never later (a deploy restarts the live feed).
 GRID_REFRESH = timedelta(hours=3)
 GRID_STEP = "Grid"
-# Only weekends this recent are looked at (a late OpenF1 upload still gets in).
+# Weekends older than this are left alone (a late OpenF1 upload still gets in),
+# unless their race was never built.
 LOOKBACK = timedelta(days=5)
 # Nothing is published while a session is on: a deploy restarts the server,
 # which drops the live feed and every visitor's live page. From 30 min before
@@ -73,6 +75,17 @@ def on_air(now: datetime, season: dict) -> str | None:
     return None
 
 
+def missed(now: datetime | None = None) -> list[int]:
+    """Rounds whose race is older than LOOKBACK and was never built. They stay due:
+    a later round is built from the earlier ones, so its build fills in the missing
+    round's files too, and the check on other rounds' files then rejects it."""
+    now = now or _now()
+    done = _state()
+    races = {r["round"]: _sessions(r).get("Race") for r in json.loads((OUT / "season.json").read_text())["rounds"]}
+    return [rnd for rnd, t in races.items()
+            if t and t + READY_AFTER["Race"] < now - LOOKBACK and "Race" not in done.get(str(rnd), [])]
+
+
 def due(now: datetime | None = None) -> list[tuple[int, str]]:
     """(round, step) waiting to be built, oldest first. Steps are session names,
     plus GRID_STEP for the pre-race grid refresh. Nothing while a session is on."""
@@ -82,10 +95,11 @@ def due(now: datetime | None = None) -> list[tuple[int, str]]:
         print(f"{live} is on: holding until it ends", file=sys.stderr, flush=True)
         return []
     done = _state()
+    late = missed(now)
     out = []
     for r in season["rounds"]:
         sessions = _sessions(r)
-        if not sessions or not now - LOOKBACK <= max(sessions.values()) + READY_AFTER["Race"] <= now + LOOKBACK:
+        if not sessions or (r["round"] not in late and not now - LOOKBACK <= max(sessions.values()) + READY_AFTER["Race"] <= now + LOOKBACK):
             continue
         have = set(done.get(str(r["round"]), []))
         steps = [(t + READY_AFTER.get(name, READY_DEFAULT), name) for name, t in sessions.items()]
@@ -160,6 +174,10 @@ def build(dry_run: bool = False) -> int:
     rnd = waiting[0][0]
     steps = [s for r, s in waiting if r == rnd]
     ready = [s for s in steps if _session_published(rnd, s)]
+    if not ready and rnd in missed():
+        print(f"::error::R{rnd}: {', '.join(steps)} still not on OpenF1 more than {LOOKBACK.days} days after the race. Later rounds wait for it. "
+              f"If the race was not run, add \"Race\" to round {rnd} in {STATE.relative_to(ROOT)}.", flush=True)
+        return 1
     if not ready:
         print(f"R{rnd}: {', '.join(steps)} not on OpenF1 yet; next run", flush=True)
         return 0
@@ -191,6 +209,8 @@ def main(argv: list[str]) -> int:
     cmd = argv[1] if len(argv) > 1 else "due"
     if cmd == "due":
         waiting = due()
+        for rnd in missed():  # shown on the run's summary page; stdout is what the workflow reads
+            print(f"::warning::R{rnd} was never built and its race is more than {LOOKBACK.days} days old: retrying it before any later round", file=sys.stderr)
         print(" ".join(f"R{r}:{s.replace(' ', '_')}" for r, s in waiting) or "none")
         return 0
     if cmd == "build":
